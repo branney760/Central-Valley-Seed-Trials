@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Seedless Watermelon Mystery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4fa;color:#18334a;font:1rem/1.55 system-ui,sans-serif}
+header{background:#143d68;color:white;padding:2rem max(1rem,calc((100% - 53rem)/2))}h1{line-height:1.1;margin:.25rem 0;font-size:clamp(1.8rem,5vw,3rem)}
+header p{margin:.35rem 0}main{max-width:55rem;margin:auto;padding:1rem}section{background:white;border:1px solid #bfd2e5;border-radius:1rem;padding:1rem;margin-bottom:1rem}h2,h3{margin-top:0}
+button{font:inherit;min-height:44px;border:1px solid #215c8d;border-radius:.5rem;background:#f5faff;color:#143d68;padding:.4rem .8rem;cursor:pointer}button:first-child{color:white;background:#215c8d}button:disabled{opacity:.55}button:focus-visible,input:focus-visible{outline:3px solid #a44c00;outline-offset:3px}
+.cards,.controls{display:flex;flex-wrap:wrap;gap:.65rem}.card{flex:1 1 9rem;background:#edf5fc;border:1px solid #bfd2e5;border-radius:.65rem;padding:.65rem;text-align:center}.card strong{display:block}.visual{font-size:1.55rem;display:block;margin:.2rem}.stat{font-size:1.35rem;font-weight:bold}
+fieldset{border:1px solid #bfd2e5;border-radius:.5rem;margin:0 0 1rem}legend{font-weight:bold}label{display:flex;gap:.45rem;padding:.3rem 0}input{flex:none}.feedback{font-weight:600}.bar{display:flex;gap:.28rem;justify-content:center;flex-wrap:wrap;margin:.45rem}.bar span{display:inline-block;width:.7rem;height:1.65rem;background:#246289;border:1px solid #18496a;border-radius:.3rem}.bar span:nth-child(even){background:#544486}
+</style>
+<header><p>BIOL C1000 · California Connections</p><h1>The Seedless Watermelon Mystery</h1><p>Central Valley Seed Trials · Crop genetics</p></header>
+<main><section><h2>How can a seedless watermelon plant grow from a seed?</h2><p>The Central Valley Seed Trials team is preparing a display for a field day. Visitors want to know where the seed for a seedless watermelon plant comes from and why growers plant another variety nearby. Follow the chromosome sets through two generations to explain both observations.</p></section><section><h2>Investigate</h2><p>Choose a seed parent. Both crosses use a two-set pollen parent. Predict how many sets the embryo will inherit, then step through the cross.</p>
+ <label><input type="radio" name="parent" value="2">Two-set seed parent</label>
+ <label><input type="radio" name="parent" value="4" checked>Four-set seed parent</label>
+ <div id="stage" aria-live="polite"></div>
+ <div class="controls"><button id="next">Next step</button><button id="back">Previous step</button><button id="replay">Restart cross</button></div>
+ <p>Each bar represents one complete set of chromosomes. The separation examples follow one group of matching chromosomes as a way to visualize what can happen across many groups during meiosis.</p></section>
+<section><h2>Check your understanding</h2><form id="quiz"></form></section><p>Companion reading: <i>How Crop Traits Are Inherited</i>. Find it in this week’s module.</p></main>
+<script>
+const el = id => document.getElementById(id);
+const questions = [["A four-set parent contributes a two-set egg. A two-set parent contributes pollen with one set. How many sets are in the embryo?", ["Two", "Four", "Three"], 2, "Fertilization combines two sets from the egg with one set from the pollen."], ["Why does the three-set plant produce few mature seeds?", ["Three matching chromosomes can be difficult to distribute evenly during meiosis.", "The embryo has no chromosomes.", "The plant loses a full chromosome set from every cell as soon as it sprouts."], 0, "Three matching chromosomes often separate unevenly, and many reproductive cells end up with unbalanced chromosome numbers."], ["Why plant a two-set variety alongside the three-set plants?", ["Its pollen makes every fruit develop mature seeds.", "It supplies viable pollen that helps the three-set plants set fruit.", "It changes the three-set plant\u2019s leaves into two-set leaves."], 1, "Nearby two-set plants provide viable pollen that helps trigger fruit development. The three-set plants still produce few mature seeds."]];
+el('quiz').innerHTML = questions.map(([prompt, choices], i) =>
+  '<fieldset><legend>' + (i + 1) + '. ' + prompt + '</legend>' +
+  choices.map((choice,j) => '<label><input required type="radio" name="q'+i+'" value="'+j+'"><span>'+choice+'</span></label>').join('') +
+  '<p class="feedback" id="f'+i+'"></p></fieldset>').join('') +
+  '<button type="submit">Check answers</button><p id="score" role="status"></p>';
+el('quiz').onsubmit = event => {
+  event.preventDefault();
+  const answers = new FormData(event.currentTarget);
+  let correct = 0;
+  questions.forEach((question,i) => {
+    const right = answers.get('q'+i) === String(question[2]);
+    correct += Number(right);
+    el('f'+i).textContent = (right ? 'Correct. ' : 'Review this one. ') + question[3];
+  });
+  el('score').textContent = 'Score: ' + correct + ' out of ' + questions.length;
+};
+let step=0;
+const seedSets=()=>Number(document.querySelector('[name=parent]:checked').value);
+function diagram(label,count){
+  return '<div class="card"><strong>'+label+'</strong><div aria-hidden="true" class="bar">'+
+    '<span></span>'.repeat(count)+'</div>'+count+(count===1?' set':' sets')+'</div>';
+}
+function render(){
+  const sets=seedSets(), egg=sets/2, embryo=egg+1;
+  const stages=[
+    ['Parent plants', 'These are the parents that produce the seed.', [['Seed parent',sets],['Pollen parent',2]]],
+    ['Gametes form', 'The egg and pollen each carry half the chromosome sets of their parent in this model.', [['Egg',egg],['Pollen',1]]],
+    ['Fertilization makes a seed', 'The embryo gets chromosome sets from both gametes. It can grow into an adult plant with the same number of sets.', [['Egg',egg],['Pollen',1],['Embryo',embryo]]],
+    ['The new plant undergoes meiosis', embryo===3 ?
+      'Imagine one group of three matching chromosomes splitting. One side can get two while the other gets one. Across many chromosome groups, this makes balanced reproductive cells unlikely.' :
+      'In a two-set plant, the two matching chromosomes in each pair can go to opposite sides. This usually produces balanced reproductive cells.', []],
+    ['Look for fruit and seeds', embryo===3 ?
+      'Nearby two-set plants supply viable pollen that helps trigger fruit development. The three-set plant can make fruit with few or no mature seeds.' :
+      'When pollination and fertilization succeed, a two-set plant can produce fruit containing mature seeds.', []]
+  ];
+  const [heading,detail,cards]=stages[step];
+  const separation = step===3 ? '<div class="cards"><div class="card"><strong>One side</strong>'+ (embryo===3?'2 matching chromosomes':'1 matching chromosome')+
+    '</div><div class="card"><strong>Other side</strong>1 matching chromosome</div></div>' : '';
+  el('stage').innerHTML='<h3>'+(step+1)+' of '+stages.length+' · '+heading+'</h3><p>'+detail+'</p><div class="cards">'+
+    cards.map(([label,count])=>diagram(label,count)).join('')+'</div>'+separation;
+  el('next').disabled=step===stages.length-1;
+  el('back').disabled=step===0;
+}
+el('next').onclick=()=>{step++;render();};
+el('back').onclick=()=>{step--;render();};
+function restart(){step=0;render();}
+el('replay').onclick=restart;
+document.querySelectorAll('[name=parent]').forEach(input=>input.onchange=restart);
+render();
+</script></html>
